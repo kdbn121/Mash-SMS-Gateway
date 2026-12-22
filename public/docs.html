@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API documentation | MASH-SMS-GATEAWAY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322d3a6'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="/"><span class="logo" aria-hidden="true"></span>MASH-SMS-GATEAWAY</a><nav><a href="/">Dashboard</a></nav></header>
+<main class="doc" id="main">
+<h1>API documentation</h1>
+<p class="lead">REST API for SMS sending, 2FA verification, number management, the SIM gateway device protocol and Twilio-compatible endpoints. Base URL is your deployment, for example <code>https://sms.example.com</code>.</p>
+<nav class="toc" aria-label="Contents">
+  <a href="#auth">Authentication</a><a href="#messages">Messages</a><a href="#verify">2FA Verify</a><a href="#numbers">Numbers</a>
+  <a href="#routing">Routing</a><a href="#status">Status lifecycle</a><a href="#webhooks">Webhooks</a><a href="#device">Device protocol</a>
+  <a href="#twilio">Twilio compatibility</a><a href="#whatsapp">WhatsApp endpoint</a><a href="#errors">Errors and limits</a>
+</nav>
+
+<h2 id="auth">Authentication</h2>
+<p>Create a key under <strong>API keys</strong> in the dashboard. Send it as a bearer token joining key ID and secret with a colon, or as HTTP Basic auth (key ID as username, secret as password).</p>
+<pre>Authorization: Bearer ACxxxxxxxxxxxxxxxx:mash_sk_xxxxxxxx</pre>
+<table><thead><tr><th>Scope</th><th>Grants</th></tr></thead><tbody>
+<tr><td><code>messages:send</code></td><td>POST /api/v1/messages, Twilio Messages.json</td></tr>
+<tr><td><code>messages:read</code></td><td>GET message status and lists</td></tr>
+<tr><td><code>verify</code></td><td>Start, check and read verifications</td></tr>
+<tr><td><code>numbers:read</code> / <code>numbers:write</code></td><td>List or register numbers</td></tr>
+</tbody></table>
+<p>Keys can be restricted to an IP allowlist. Secrets are stored as SHA-256 hashes and shown only once.</p>
+
+<h2 id="messages">Messages</h2>
+<p><span class="method">POST</span> <code>/api/v1/messages</code></p>
+<table><thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>to</code></td><td>string</td><td>E.164, e.g. <code>+447xxxxxxxxx</code>. UK national format <code>07...</code> is accepted.</td></tr>
+<tr><td><code>body</code></td><td>string</td><td>Up to 1600 characters.</td></tr>
+<tr><td><code>channel</code></td><td>string</td><td><code>auto</code> (default: SIM, then WhatsApp failover), <code>sms</code> (SIM only, waits for a device), <code>whatsapp</code>.</td></tr>
+<tr><td><code>from_number_id</code></td><td>string</td><td>Optional preferred SIM endpoint.</td></tr>
+<tr><td><code>callback_url</code></td><td>string</td><td>Optional per-message status webhook.</td></tr>
+</tbody></table>
+<pre>curl -X POST $BASE/api/v1/messages \
+  -H "Authorization: Bearer $KEY_ID:$KEY_SECRET" -H "Content-Type: application/json" \
+  -d '{"to":"+447xxxxxxxxx","body":"Your order has shipped","channel":"auto"}'
+
+201 Created
+{ "id": "msg_3f...", "to": "+44******0123", "channel": "auto", "number_id": "num_9a...",
+  "status": "queued", "attempts": 0, "created_at": "2026-11-25T09:30:00.000Z", ... }</pre>
+<p><span class="method">GET</span> <code>/api/v1/messages/:id</code> returns the message plus its full <code>events</code> trail. <span class="method">GET</span> <code>/api/v1/messages?limit=50</code> lists recent messages. Destination numbers are always returned masked.</p>
+
+<h2 id="verify">2FA Verify</h2>
+<p><span class="method">POST</span> <code>/api/v1/verify</code> generates a cryptographically random code, stores only its HMAC, and sends it.</p>
+<pre>curl -X POST $BASE/api/v1/verify -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"to":"+447xxxxxxxxx","channel":"auto","brand":"Noyaxi"}'
+
+{ "id": "ver_81...", "to": "+44******0123", "channel": "auto", "status": "pending",
+  "attempts": 0, "message_id": "msg_...", "expires_at": "2026-11-25T09:40:00.000Z" }</pre>
+<p><span class="method">POST</span> <code>/api/v1/verify/check</code> with <code>id</code> or <code>to</code>, plus <code>code</code>.</p>
+<pre>{ "id": "ver_81...", "status": "approved", "valid": true, ... }</pre>
+<table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>pending</code></td><td>Awaiting a correct code</td></tr>
+<tr><td><code>approved</code></td><td>Correct code supplied. Further checks return <code>valid:false</code> (no replay).</td></tr>
+<tr><td><code>max_attempts_reached</code></td><td>5 wrong attempts (configurable)</td></tr>
+<tr><td><code>expired</code></td><td>Code older than 10 minutes (configurable)</td></tr>
+<tr><td><code>canceled</code></td><td>A newer verification was started for the same number</td></tr>
+</tbody></table>
+<p>Per destination, at most 5 verifications per hour are allowed (HTTP 429, code 60203).</p>
+
+<h2 id="numbers">Numbers (SIM gateway endpoints)</h2>
+<p>Register numbers in the dashboard or with <span class="method">POST</span> <code>/api/v1/numbers</code> <code>{"phone":"+447xxxxxxxxx","label":"Office"}</code>. The response includes a single-use 8 character <code>pairing_code</code> valid for 15 minutes.</p>
+<ol>
+  <li><strong>pending</strong>: registered, waiting for a device.</li>
+  <li><strong>paired</strong>: device exchanged the pairing code for a device token. The server queues an ownership SMS from the device to its own number.</li>
+  <li><strong>active</strong>: the device received its own loopback SMS (or the user typed the 6 digit ownership code in the dashboard). Only active numbers carry traffic.</li>
+</ol>
+<p>Numbers are encrypted with AES-256-GCM. Lookups use an HMAC blind index so the plaintext is never stored. Every account also has the WhatsApp primary endpoint as a system number.</p>
+
+<h2 id="routing">Routing logic</h2>
+<ol>
+  <li>Candidates: your <em>active</em>, enabled SIM endpoints seen within the last 90 seconds and below their daily limit, excluding SIMs that already failed this message.</li>
+  <li>Preference order: <code>from_number_id</code> if given, then same country prefix as the destination, then lowest queue load, then most recently seen.</li>
+  <li>No candidate: <code>auto</code> fails over to the WhatsApp endpoint; <code>sms</code> holds in the queue and is assigned as soon as a device polls.</li>
+  <li>Failure or no confirmation within 120 seconds: retried on a different SIM, up to 3 attempts in total, then WhatsApp (for <code>auto</code>) or <code>failed</code>.</li>
+  <li>Messages not sent within their TTL (15 minutes, or the code lifetime for 2FA) become <code>expired</code>.</li>
+</ol>
+
+<h2 id="status">Status lifecycle</h2>
+<pre>queued -> dispatched -> sent -> delivered
+   |          |           \-> failed (after retries)
+   |          \-> (timeout) -> queued on another SIM
+   \-> expired
+inbound messages: received</pre>
+<p>Late or out-of-order reports never move a message backwards. Every transition is recorded in the event trail and pushed live to the dashboard over Server-Sent Events.</p>
+
+<h2 id="webhooks">Webhooks</h2>
+<p>Set a webhook URL in Settings. Events: <code>message.status</code> and <code>sms.inbound</code>. Requests are retried up to 3 times with backoff.</p>
+<pre>POST /your-webhook
+X-Mash-Event: sms.inbound
+X-Mash-Timestamp: 1764063000
+X-Mash-Signature: sha256=hex(hmac_sha256(secret, timestamp + "." + raw_body))
+
+{ "event": "sms.inbound", "data": { "id": "msg_...", "number_id": "num_...", "to": "+44******0123",
+  "from": "+447xxxxxxxxx", "body": "Your code is 482913", "otp": "482913", "received_at": "..." } }</pre>
+<p>Node.js verification:</p>
+<pre>const crypto = require('crypto');
+function verify(req, secret) {
+  const ts = req.headers['x-mash-timestamp'];
+  if (Math.abs(Date.now() / 1000 - ts) > 300) return false;
+  const mac = crypto.createHmac('sha256', secret).update(ts + '.' + req.rawBody).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from('sha256=' + mac), Buffer.from(req.headers['x-mash-signature']));
+}</pre>
+<p>Inbound forwarding is set per number: to your webhook, and optionally re-sent as SMS to another of your registered numbers. Codes in inbound texts are detected and returned in <code>otp</code>.</p>
+
+<h2 id="device">SIM gateway device protocol</h2>
+<p>The Android companion app (or any device client) talks to these endpoints. After pairing, authenticate with <code>Authorization: Device &lt;device_token&gt;</code>.</p>
+<table><thead><tr><th>Call</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><span class="method">POST</span> <code>/api/v1/device/pair</code> <code>{"code":"ABCD2345","device":{"model":"Pixel 8"}}</code></td><td>Returns <code>device_token</code> (store securely, shown once).</td></tr>
+<tr><td><span class="method">POST</span> <code>/api/v1/device/heartbeat</code> <code>{"battery":87,"signal":4}</code></td><td>Keep online. Send at least every 60 s.</td></tr>
+<tr><td><span class="method">GET</span> <code>/api/v1/device/outbox?limit=10</code></td><td>Claims queued messages: <code>{"messages":[{"id","to","body"}]}</code>. Poll every 5 s.</td></tr>
+<tr><td><span class="method">POST</span> <code>/api/v1/device/messages/:id/status</code> <code>{"status":"sent|delivered|failed","error":"..."}</code></td><td>Report SmsManager sent and delivery intents.</td></tr>
+<tr><td><span class="method">POST</span> <code>/api/v1/device/inbound</code> <code>{"from":"+44...","body":"...","received_at":1764063000000}</code></td><td>Forward SMS received on the SIM.</td></tr>
+</tbody></table>
+<p>A reference client is included: <code>node scripts/device-sim.js --url $BASE --code ABCD2345 --phone +447xxxxxxxxx</code>.</p>
+
+<h2 id="twilio">Twilio compatibility</h2>
+<p>Point an existing Twilio integration at your deployment and use a MASH key ID and secret as Account SID and Auth Token.</p>
+<pre>POST /2010-04-01/Accounts/{KeyId}/Messages.json      To, Body, StatusCallback (form encoded)
+GET  /2010-04-01/Accounts/{KeyId}/Messages/{Sid}.json
+POST /v2/Services/{AnyServiceSid}/Verifications      To, Channel=sms|whatsapp
+POST /v2/Services/{AnyServiceSid}/VerificationCheck  To or VerificationSid, Code</pre>
+<pre>curl -X POST $BASE/2010-04-01/Accounts/$KEY_ID/Messages.json \
+  -u "$KEY_ID:$KEY_SECRET" \
+  --data-urlencode "To=+447xxxxxxxxx" --data-urlencode "Body=Hello"</pre>
+<p>Twilio SDKs hard-code <code>api.twilio.com</code>; send their requests to your host with a custom HTTP client or point the SDK at a reverse proxy that maps to this server.</p>
+<p>A <code>To</code> starting with <code>whatsapp:</code> is sent through the WhatsApp endpoint.</p>
+
+<h2 id="whatsapp">WhatsApp primary endpoint</h2>
+<p>The platform sends WhatsApp messages from <strong>+447xxxxxxxxx</strong> using the official Meta WhatsApp Business Cloud API. Without credentials it runs in <em>sandbox</em> mode: messages are accepted and marked sent locally, so flows can be tested.</p>
+<pre>WHATSAPP_SENDER=+447xxxxxxxxx
+WHATSAPP_PHONE_NUMBER_ID=...      # from Meta Business Manager
+WHATSAPP_TOKEN=...                # permanent system user token
+WHATSAPP_APP_SECRET=...           # verifies X-Hub-Signature-256 on webhooks
+WHATSAPP_VERIFY_TOKEN=...         # webhook subscription handshake
+WHATSAPP_OTP_TEMPLATE=...         # approved AUTHENTICATION template for 2FA codes</pre>
+<p>Configure the Meta webhook to <code>$BASE/webhooks/whatsapp</code> and subscribe to <code>messages</code> to receive delivery receipts. Business-initiated codes must use an approved authentication template.</p>
+
+<h2 id="errors">Errors and limits</h2>
+<table><thead><tr><th>HTTP</th><th>code</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>400</td><td>21211 / 21602 / 60200</td><td>Invalid number, missing body, invalid verify parameter</td></tr>
+<tr><td>401</td><td>20003</td><td>Missing or invalid API key</td></tr>
+<tr><td>403</td><td></td><td>Scope or IP not allowed</td></tr>
+<tr><td>404</td><td>20404</td><td>Resource not found (or belongs to another account)</td></tr>
+<tr><td>429</td><td>20429 / 60203</td><td>API rate limit (120/min per key) or verify limit per number</td></tr>
+</tbody></table>
+<p>Health check: <span class="method">GET</span> <code>/api/v1/status</code>.</p>
+</main>
+<footer class="foot"><span>MASH-SMS-GATEAWAY v1.0.0 | MASHWOOD CREATIONS</span><a href="/privacy">Privacy notice</a></footer>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "mash-sms-gateaway",
+  "version": "1.0.0",
+  "description": "MASH-SMS-GATEAWAY: self-hosted Twilio alternative using your own SIM cards and a WhatsApp endpoint",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --no-warnings src/server.js",
+    "dev": "node --no-warnings --watch src/server.js",
+    "test": "node --no-warnings --test --test-timeout=15000 test/e2e.test.js",
+    "device-sim": "node scripts/device-sim.js",
+    "gen-keys": "node -e \"const c=require('crypto');for(const k of ['DATA_ENCRYPTION_KEY','INDEX_HMAC_KEY','SESSION_SECRET'])console.log(k+'='+c.randomBytes(32).toString('hex'))\""
+  },
+  "author": "MASHWOOD CREATIONS",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^4.22.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.5"
+  }
+}

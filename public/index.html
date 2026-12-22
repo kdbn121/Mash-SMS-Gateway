@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MASH-SMS-GATEAWAY | Your SIMs, your SMS gateway</title>
+<meta name="description" content="MASH-SMS-GATEAWAY turns your own SIM cards and a WhatsApp endpoint into a Twilio-compatible SMS and 2FA verification gateway.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322d3a6'/%3E%3Cpath d='M8 11h16v10H14l-4 4v-4H8z' fill='%230b1020'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ===== Public landing ===== -->
+<div id="public" hidden>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>MASH-SMS-GATEAWAY</a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="/docs">API docs</a>
+      <button class="btn ghost" data-open="login">Log in</button>
+      <button class="btn" data-open="register">Get started</button>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Twilio alternative</p>
+        <h1>Your SIM cards. Your SMS gateway. <span class="accent">Zero per-message fees.</span></h1>
+        <p class="lead">Register your phones, pair them in seconds and send 2FA codes, alerts and transactional SMS through your own SIMs, with automatic failover to the WhatsApp primary endpoint.</p>
+        <div class="row">
+          <button class="btn lg" data-open="register">Create free account</button>
+          <a class="btn ghost lg" href="/docs">Read the API</a>
+        </div>
+        <p class="muted small">Twilio-compatible Messages and Verify endpoints. Bring your existing SDK.</p>
+      </div>
+      <div class="code-card" aria-label="Example request">
+<pre><code><span class="c">// Send a 2FA code</span>
+curl -X POST https://your-host/api/v1/verify \
+  -H "Authorization: Bearer AC...:mash_sk_..." \
+  -d '{"to":"+447xxxxxxxxx","channel":"auto"}'
+
+<span class="c">// Check it</span>
+curl -X POST https://your-host/api/v1/verify/check \
+  -d '{"to":"+447xxxxxxxxx","code":"482913"}'
+<span class="ok">{ "status": "approved", "valid": true }</span></code></pre>
+      </div>
+    </section>
+    <section id="features" class="features">
+      <article><h3>SIM gateway endpoints</h3><p>Every registered number becomes a sending endpoint once its device is paired and SIM ownership is proven by loopback SMS.</p></article>
+      <article><h3>2FA verification</h3><p>Hashed one-time codes, expiry, attempt limits, per-number throttling and replay protection built in.</p></article>
+      <article><h3>Smart routing</h3><p>Country-aware, load-balanced routing across your SIMs with retry, timeout re-routing and WhatsApp failover.</p></article>
+      <article><h3>WhatsApp primary endpoint</h3><p>+447xxxxxxxxx via the official WhatsApp Business Cloud API, with delivery receipts.</p></article>
+      <article><h3>Real-time tracking</h3><p>Live status stream from queued to delivered, signed webhooks and a full event trail per message.</p></article>
+      <article><h3>Privacy by design</h3><p>AES-256-GCM encryption at rest, masked numbers, audit log, retention limits, export and erase on request.</p></article>
+    </section>
+  </main>
+  <footer class="foot"><span>MASH-SMS-GATEAWAY v1.0.0 | MASHWOOD CREATIONS</span><a href="/privacy">Privacy notice</a><a href="/docs">Docs</a></footer>
+</div>
+
+<!-- ===== Auth dialog ===== -->
+<dialog id="authDialog" aria-labelledby="authTitle">
+  <form id="authForm" method="dialog" novalidate>
+    <h2 id="authTitle">Log in</h2>
+    <label class="reg-only">Name<input name="name" autocomplete="name"></label>
+    <label>Email<input name="email" type="email" autocomplete="email" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="10"></label>
+    <p class="hint reg-only">10+ characters with letters and numbers.</p>
+    <label class="check reg-only"><input type="checkbox" name="consent"> I have read the <a href="/privacy" target="_blank">privacy notice</a> and agree to my phone number data being processed to provide the service.</label>
+    <p class="error" id="authError" role="alert"></p>
+    <div class="row end">
+      <button type="button" class="btn ghost" id="authCancel">Cancel</button>
+      <button type="submit" class="btn" id="authSubmit">Log in</button>
+    </div>
+    <p class="small muted switch"><a href="#" id="authSwitch">Need an account? Register</a></p>
+  </form>
+</dialog>
+
+<!-- ===== App shell ===== -->
+<div id="app" hidden>
+  <aside class="side">
+    <a class="brand" href="/"><span class="logo" aria-hidden="true"></span><span>MASH-SMS</span></a>
+    <nav aria-label="Dashboard">
+      <button data-view="overview" class="active">Overview</button>
+      <button data-view="numbers">Numbers</button>
+      <button data-view="messages">Messages</button>
+      <button data-view="verify">2FA playground</button>
+      <button data-view="keys">API keys</button>
+      <button data-view="settings">Settings</button>
+      <button data-view="admin" class="admin-only" hidden>Admin</button>
+      <a href="/docs" target="_blank">API docs</a>
+    </nav>
+    <div class="side-foot">
+      <span class="live" id="liveDot" title="Live connection"></span><span id="liveText" class="small muted">connecting</span>
+      <div class="small muted" id="whoami"></div>
+      <button class="btn ghost sm" id="logout">Log out</button>
+    </div>
+  </aside>
+
+  <main class="content" id="appMain">
+    <!-- Overview -->
+    <section data-panel="overview">
+      <header class="ph"><h1>Overview</h1><select id="rangeSel" aria-label="Range"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></header>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid2">
+        <div class="card"><h3>Traffic by day</h3><div id="chart" class="chart"></div></div>
+        <div class="card"><h3>Live activity</h3><ul id="feed" class="feed"></ul></div>
+      </div>
+      <div class="card"><h3>Per endpoint</h3><div class="table-wrap"><table id="perNumber"><thead><tr><th>Endpoint</th><th>Total</th><th>Delivered</th><th>Failed</th></tr></thead><tbody></tbody></table></div></div>
+    </section>
+
+    <!-- Numbers -->
+    <section data-panel="numbers" hidden>
+      <header class="ph"><h1>Numbers</h1></header>
+      <div class="card">
+        <h3>Register a mobile number</h3>
+        <form id="addNumber" class="inline">
+          <label>Number<input name="phone" placeholder="+447xxxxxxxxx" required inputmode="tel"></label>
+          <label>Label<input name="label" placeholder="Office Android"></label>
+          <label>Daily limit<input name="daily_limit" type="number" min="1" max="10000" value="200"></label>
+          <button class="btn">Register</button>
+        </form>
+        <p class="hint">Install the MASH gateway app on the phone with this SIM, enter the pairing code, and the app proves ownership by texting itself.</p>
+        <p class="error" id="numError" role="alert"></p>
+      </div>
+      <div id="numberList" class="cards"></div>
+    </section>
+
+    <!-- Messages -->
+    <section data-panel="messages" hidden>
+      <header class="ph"><h1>Messages</h1>
+        <div class="row">
+          <select id="msgDir" aria-label="Direction"><option value="">All</option><option value="outbound">Outbound</option><option value="inbound">Inbound</option></select>
+          <select id="msgStatus" aria-label="Status"><option value="">Any status</option><option>queued</option><option>dispatched</option><option>sent</option><option>delivered</option><option>failed</option><option>expired</option><option>received</option></select>
+        </div>
+      </header>
+      <div class="card">
+        <form id="testSend" class="inline">
+          <label>To<input name="to" placeholder="+447xxxxxxxxx" required></label>
+          <label class="grow">Message<input name="body" placeholder="Test message" maxlength="1600"></label>
+          <label>Channel<select name="channel"><option value="auto">Auto</option><option value="sms">SIM only</option><option value="whatsapp">WhatsApp</option></select></label>
+          <button class="btn">Send test</button>
+        </form>
+        <p class="error" id="sendError" role="alert"></p>
+      </div>
+      <div class="card"><div class="table-wrap"><table id="msgTable"><thead><tr><th>Time</th><th>Dir</th><th>To / From</th><th>Channel</th><th>Status</th><th>Tries</th></tr></thead><tbody></tbody></table></div></div>
+    </section>
+
+    <!-- Verify playground -->
+    <section data-panel="verify" hidden>
+      <header class="ph"><h1>2FA playground</h1></header>
+      <div class="grid2">
+        <div class="card">
+          <h3>1. Send a code</h3>
+          <form id="verStart">
+            <label>Phone<input name="to" placeholder="+447xxxxxxxxx" required></label>
+            <label>Channel<select name="channel"><option value="auto">Auto (SIM, then WhatsApp)</option><option value="sms">SIM only</option><option value="whatsapp">WhatsApp +447xxxxxxxxx</option></select></label>
+            <button class="btn">Send verification</button>
+          </form>
+          <pre class="out" id="verOut" aria-live="polite"></pre>
+        </div>
+        <div class="card">
+          <h3>2. Check the code</h3>
+          <form id="verCheck">
+            <label>Verification ID<input name="id" required></label>
+            <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+            <button class="btn">Check</button>
+          </form>
+          <pre class="out" id="verCheckOut" aria-live="polite"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- API keys -->
+    <section data-panel="keys" hidden>
+      <header class="ph"><h1>API keys</h1></header>
+      <div class="card">
+        <h3>Create key</h3>
+        <form id="addKey">
+          <label>Name<input name="name" required placeholder="Production backend"></label>
+          <fieldset><legend>Scopes</legend><div id="scopeBoxes" class="chips"></div></fieldset>
+          <label>IP allowlist (optional, comma separated)<input name="ip_allowlist" placeholder="203.0.113.10, 203.0.113.11"></label>
+          <button class="btn">Create key</button>
+        </form>
+        <div id="newKey" class="secret" hidden></div>
+      </div>
+      <div class="card"><div class="table-wrap"><table id="keyTable"><thead><tr><th>Name</th><th>Key ID</th><th>Scopes</th><th>Last used</th><th></th></tr></thead><tbody></tbody></table></div></div>
+    </section>
+
+    <!-- Settings -->
+    <section data-panel="settings" hidden>
+      <header class="ph"><h1>Settings</h1></header>
+      <div class="grid2">
+        <div class="card">
+          <h3>Webhooks</h3>
+          <form id="hookForm">
+            <label>Webhook URL<input name="webhook_url" type="url" placeholder="https://example.com/mash-webhook"></label>
+            <button class="btn">Save</button>
+          </form>
+          <p class="small">Signing secret <code id="hookSecret"></code> <button class="btn ghost sm" id="rotateSecret">Rotate</button></p>
+          <p class="hint">Events: message.status, sms.inbound. Verify with HMAC-SHA256 of "timestamp.body".</p>
+        </div>
+        <div class="card">
+          <h3>Password</h3>
+          <form id="pwForm">
+            <label>Current<input name="current" type="password" autocomplete="current-password" required></label>
+            <label>New<input name="next" type="password" autocomplete="new-password" required minlength="10"></label>
+            <button class="btn">Change password</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Your data</h3>
+          <p>Download everything we hold about you, or erase your account and all registered numbers permanently.</p>
+          <div class="row"><a class="btn ghost" href="/api/privacy/export" download>Export my data</a><button class="btn danger" id="deleteAcct">Delete account</button></div>
+        </div>
+        <div class="card"><h3>Recent security activity</h3><ul id="auditList" class="feed"></ul></div>
+      </div>
+    </section>
+
+    <!-- Admin -->
+    <section data-panel="admin" hidden>
+      <header class="ph"><h1>Admin</h1></header>
+      <div class="card"><div class="table-wrap"><table id="userTable"><thead><tr><th>Email</th><th>Role</th><th>Numbers</th><th>Messages</th><th>Joined</th></tr></thead><tbody></tbody></table></div></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="modal"><div id="modalBody"></div><div class="row end"><button class="btn" id="modalClose">Close</button></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>
