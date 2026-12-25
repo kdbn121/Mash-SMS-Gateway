@@ -35,7 +35,7 @@
 
   function busy(form, on) { $$('button', form).forEach((b) => { b.disabled = on; }); }
 
-  function modal(html) { $('#modalBody').innerHTML = html; $('#modal').showModal(); }
+  function modal(html) { delete $('#modalBody').dataset.num; $('#modalBody').innerHTML = html; $('#modal').showModal(); }
   $('#modalClose').addEventListener('click', () => $('#modal').close());
 
   // ---------- Auth ----------

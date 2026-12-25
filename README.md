@@ -1,10 +1,36 @@
 # MASH-SMS-GATEAWAY
 
-Self-hosted Twilio alternative. Your own SIM cards become SMS gateway endpoints, with the WhatsApp number **+447xxxxxxxxx** as the primary operational endpoint for 2-factor verification.
+![A SIM card sending texts, with the words: your SIM cards, your SMS gateway](docs/media/hero.webp)
 
-Credit: MASHWOOD CREATIONS
+**Send texts and login codes through your own SIM cards.** A self-hosted Twilio alternative: your phones become the gateway, and WhatsApp steps in when they are off.
 
 ![CI](https://github.com/kdbn121/Mash-SMS-Gateway/actions/workflows/ci.yml/badge.svg)
+
+## Watch it
+
+[![Play the film: a login code arriving on a phone](docs/media/poster.jpg)](docs/media/film.mp4)
+
+**[Play the film](docs/media/film.mp4)** (80 seconds, no sound). It is the real dashboard, used with invented numbers.
+
+## See each part
+
+| Add a SIM | Send a text |
+|---|---|
+| ![Typing a number, then the pairing code, then the phone goes live](docs/media/pair.webp) | ![Typing a text and watching it go from queued to delivered](docs/media/send.webp) |
+| The phone types the code, texts itself to prove the SIM is yours, and goes live. | Queued, sent, delivered, live on screen. Click a text to see every step. |
+| **Check a login code** | **Phones off? WhatsApp takes over** |
+| ![A login code is sent, arrives on a phone and is approved](docs/media/verify.webp) | ![Both SIMs go offline and the next text leaves on WhatsApp](docs/media/failover.webp) |
+| The code is random, stored only as a keyed hash, and works once. | No SIM online, so the same text leaves through the WhatsApp endpoint. |
+
+## How a text finds its way
+
+![A text goes out on SIM 1. SIM 1 is switched off, so the next one uses SIM 2. SIM 2 is switched off too, so WhatsApp carries it](docs/media/route.webp)
+
+## All of it on one screen
+
+![The overview with traffic by day, delivery rate and live activity](docs/media/overview.webp)
+
+The WhatsApp number **+447xxxxxxxxx** is the primary operational endpoint for 2-factor verification.
 
 ## What is included
 
@@ -67,3 +93,9 @@ npm test
 - **Operator terms:** many UK consumer SIM plans prohibit application-to-person or bulk SMS. Use business plans and stay within the daily limits.
 - **Scale:** rate limiting and SSE are in-process. For more than one instance, move rate limits to Redis and run the sweeper on a single node.
 - **Backups:** back up `data/` and keep `DATA_ENCRYPTION_KEY` safe; without it, stored numbers cannot be decrypted.
+
+## How the film is made
+
+`demo/record.mjs` runs the real gateway, works it with a mouse and photographs every step. `demo/scenes.js` holds the drawn parts.
+
+Credit: MASHWOOD CREATIONS
