@@ -52,7 +52,7 @@
 <h2 id="verify">2FA Verify</h2>
 <p><span class="method">POST</span> <code>/api/v1/verify</code> generates a cryptographically random code, stores only its HMAC, and sends it.</p>
 <pre>curl -X POST $BASE/api/v1/verify -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
-  -d '{"to":"+447xxxxxxxxx","channel":"auto","brand":"Noyaxi"}'
+  -d '{"to":"+447xxxxxxxxx","channel":"auto","brand":"MASH"}'
 
 { "id": "ver_81...", "to": "+44******0123", "channel": "auto", "status": "pending",
   "attempts": 0, "message_id": "msg_...", "expires_at": "2026-11-25T09:40:00.000Z" }</pre>

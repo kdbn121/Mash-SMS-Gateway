@@ -182,14 +182,14 @@ test('SMS routing: queued to active SIM, dispatched, sent, delivered with event 
 });
 
 test('2FA verification over SIM: send code, wrong code, correct code, reuse blocked', async () => {
-  const v = await ctx.api('POST', '/api/v1/verify', { to: `${F}777`, channel: 'sms', brand: 'Noyaxi' });
+  const v = await ctx.api('POST', '/api/v1/verify', { to: `${F}777`, channel: 'sms', brand: 'MASH' });
   assert.equal(v.status, 201);
   assert.equal(v.body.status, 'pending');
   const code = v.body._test_code;
   await ctx.devA.tick();
   const sms = ctx.devA.sent.at(-1);
   assert.equal(sms.to, `${F}777`);
-  assert.ok(sms.body.includes(code) && sms.body.startsWith('Noyaxi:'));
+  assert.ok(sms.body.includes(code) && sms.body.startsWith('MASH:'));
   const wrong = await ctx.api('POST', '/api/v1/verify/check', { id: v.body.id, code: '000000' === code ? '111111' : '000000' });
   assert.equal(wrong.body.valid, false);
   assert.equal(wrong.body.status, 'pending');
