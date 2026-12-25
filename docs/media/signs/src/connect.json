@@ -1,0 +1,28 @@
+{
+ "title": "Connect a *phone*",
+ "sub": "Three steps. No text leaves before the SIM is proven.",
+ "signs": [
+  {
+   "title": "Register",
+   "lines": [
+    "Type the SIM number. A code appears."
+   ],
+   "color": "orange"
+  },
+  {
+   "title": "Pair",
+   "lines": [
+    "Type the code in the phone client."
+   ],
+   "color": "gold"
+  },
+  {
+   "title": "Prove",
+   "lines": [
+    "The phone texts itself. The number turns active."
+   ],
+   "color": "green"
+  }
+ ],
+ "flow": true
+}

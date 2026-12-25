@@ -1,0 +1,35 @@
+{
+ "title": "Locked *tight*",
+ "sub": "",
+ "signs": [
+  {
+   "title": "Numbers",
+   "lines": [
+    "Encrypted when stored. Masked on screen."
+   ],
+   "color": "orange"
+  },
+  {
+   "title": "Passwords",
+   "lines": [
+    "Never kept as plain text."
+   ],
+   "color": "gold"
+  },
+  {
+   "title": "Keys",
+   "lines": [
+    "Limited, and easy to cancel."
+   ],
+   "color": "green"
+  },
+  {
+   "title": "Records",
+   "lines": [
+    "Message text is wiped after 30 days."
+   ],
+   "color": "aqua"
+  }
+ ],
+ "foot": "26 tests run the whole way, from sign up to delivered."
+}

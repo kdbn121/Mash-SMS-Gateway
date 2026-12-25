@@ -1,0 +1,52 @@
+{
+ "title": "Everything a gateway *needs*",
+ "sub": "One small program. Only one package to install.",
+ "rows": [
+  [
+   {
+    "title": "Dashboard",
+    "lines": [
+     "Numbers, messages, login codes, API keys."
+    ],
+    "color": "orange"
+   },
+   {
+    "title": "Routing",
+    "lines": [
+     "Picks a SIM, tries another, then WhatsApp."
+    ],
+    "color": "gold"
+   },
+   {
+    "title": "Login codes",
+    "lines": [
+     "10 minutes, 5 tries, never twice."
+    ],
+    "color": "green"
+   }
+  ],
+  [
+   {
+    "title": "Inbox",
+    "lines": [
+     "Texts to your SIM, sent on to you."
+    ],
+    "color": "aqua"
+   },
+   {
+    "title": "Live",
+    "lines": [
+     "Every message, step by step."
+    ],
+    "color": "blue"
+   },
+   {
+    "title": "Moves over",
+    "lines": [
+     "Speaks the Twilio way too."
+    ],
+    "color": "orange"
+   }
+  ]
+ ]
+}

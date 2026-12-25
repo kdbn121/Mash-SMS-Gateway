@@ -37,6 +37,8 @@ The WhatsApp number **+447xxxxxxxxx** is the primary operational endpoint for 2-
 
 ## What is included
 
+![Six glass signs: dashboard, routing, login codes, inbox, live, moves over](docs/media/signs/inside.jpg)
+
 | Area | Implementation |
 |---|---|
 | Website | Landing page, dashboard (overview, numbers, messages, 2FA playground, API keys, settings, admin), API docs at `/docs`, privacy notice at `/privacy`. Responsive, no build step. |
@@ -74,6 +76,8 @@ Put it behind HTTPS (Caddy, Nginx or a platform load balancer) and set `TRUST_PR
 
 ## Connect a phone
 
+![Three steps: register, pair, prove](docs/media/signs/connect.jpg)
+
 1. Dashboard, Numbers, register the SIM's number. A pairing code appears.
 2. On the phone, run a gateway client that implements the device protocol (see `/docs#device`). `scripts/device-sim.js` is a working reference client:
    ```bash
@@ -82,6 +86,8 @@ Put it behind HTTPS (Caddy, Nginx or a platform load balancer) and set `TRUST_PR
 3. The device texts itself an ownership code. When it receives it, the number turns **active** and starts carrying traffic.
 
 ## Test
+
+![Numbers, passwords, keys and records are locked. 26 tests](docs/media/signs/safe.jpg)
 
 ```bash
 npm test
@@ -102,3 +108,9 @@ npm test
 `demo/record.mjs` runs the real gateway, works it with a mouse and photographs every step. The glass film around it is made with the skill [`mash-tube-glass-effect-promo`](https://github.com/kdbn121/mash-mighty/tree/main/skills/mash-tube-glass-effect-promo) from [`demo/film.json`](demo/film.json).
 
 Credit: MASHWOOD CREATIONS
+
+<!-- sign:start -->
+![MASHWOOD CREATIONS, in fire coloured glass over broken blue glass](docs/media/signs/signature.jpg)
+
+The glass film and signs on this page are made with [`mash-tube-glass-effect-promo`](https://github.com/kdbn121/mash-mighty/tree/main/skills/mash-tube-glass-effect-promo).
+<!-- sign:end -->
