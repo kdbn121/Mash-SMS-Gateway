@@ -1,0 +1,117 @@
+{
+ "title": "MASH|SMS GATEWAY",
+ "colors": [
+  "#0a5cff",
+  "#05ffbd"
+ ],
+ "cool": true,
+ "sound": true,
+ "scenes": [
+  {
+   "seconds": 4.6,
+   "world": "structure",
+   "big": "Your SIM cards.\nYour gateway.",
+   "style": [
+    "crystal",
+    "crystal"
+   ],
+   "color": [
+    null,
+    "orange"
+   ]
+  },
+  {
+   "seconds": 6.8,
+   "world": "metal",
+   "cards": [
+    [
+     "Your app",
+     "Asks for a text."
+    ],
+    [
+     "Your phone",
+     "Sends it from your own SIM."
+    ],
+    [
+     "Your customer",
+     "Gets it. No gateway fee."
+    ]
+   ],
+   "cardColor": "red"
+  },
+  {
+   "seconds": 12,
+   "world": "ribs",
+   "screen": "pair.mp4",
+   "text": "Pair a *phone* with a code.",
+   "accent": "aqua"
+  },
+  {
+   "seconds": 12,
+   "world": "ribs",
+   "screen": "send.mp4",
+   "text": "Queued. Sent. *Delivered.*",
+   "accent": "green"
+  },
+  {
+   "seconds": 8,
+   "world": "ribs",
+   "screen": "verify.mp4",
+   "text": "Login codes, *checked*.",
+   "accent": "orange"
+  },
+  {
+   "seconds": 8,
+   "world": "ribs",
+   "screen": "failover.mp4",
+   "text": "SIM off? *WhatsApp* takes over.",
+   "accent": "green"
+  },
+  {
+   "seconds": 6,
+   "world": "metal",
+   "cards": [
+    [
+     "SIM 1",
+     "Goes first."
+    ],
+    [
+     "SIM 2",
+     "Steps in when SIM 1 is off."
+    ],
+    [
+     "WhatsApp",
+     "Carries it when both are off."
+    ]
+   ],
+   "cardColor": [
+    "orange",
+    "gold",
+    "green"
+   ]
+  },
+  {
+   "seconds": 5.6,
+   "world": "ribs",
+   "screen": "overview.mp4",
+   "text": "All on *one* screen.",
+   "accent": "gold",
+   "pane": "ribbed"
+  },
+  {
+   "seconds": 5,
+   "world": "metal",
+   "big": "MASH\nSMS Gateway",
+   "style": [
+    "steel",
+    "steel"
+   ],
+   "color": [
+    "orange",
+    null
+   ],
+   "text": "Runs on your machine. MASHWOOD CREATIONS",
+   "small": true
+  }
+ ]
+}

@@ -1,34 +1,19 @@
 # MASH-SMS-GATEAWAY
 
-![A SIM card sending texts, with the words: your SIM cards, your SMS gateway](docs/media/hero.webp)
+![Your SIM cards. Your gateway. Written in blue and orange glass](docs/media/hero.webp)
 
 **Send texts and login codes through your own SIM cards.** A self-hosted Twilio alternative: your phones become the gateway, and WhatsApp steps in when they are off.
 
 ![CI](https://github.com/kdbn121/Mash-SMS-Gateway/actions/workflows/ci.yml/badge.svg)
 
-<!-- space:start -->
-## Step inside
-
-https://github.com/user-attachments/assets/52968565-aa4d-47ca-ae8b-314ca82bd63b
-
-Turn the sound on. 24 seconds. [Download it in full size](https://github.com/kdbn121/Mash-SMS-Gateway/raw/main/docs/media/space.mp4).
-
-| | |
-|---|---|
-| ![A SIM card made of light turns in space](docs/media/space-1.webp) | ![Messages race in arcs around a globe](docs/media/space-2.webp) |
-| **1. Your own SIM card**<br>Put the app on a phone you own. There is no gateway fee per message. | **2. Texts fly from your phone**<br>If one SIM is offline, the next one takes over. |
-| ![The real message screen floats in space](docs/media/space-3.webp) | ![A six digit login code locks into place](docs/media/space-4.webp) |
-| **3. Watch each one arrive**<br>Queued, sent, delivered: every step is on the dashboard. | **4. Login codes, sent by you**<br>Send a code and check it with two calls. |
-
-The light shapes are drawn. The floating screen is the real one, with real clicks.
-
-<!-- space:end -->
-
+<!-- film:start -->
 ## Watch it
 
-https://github.com/user-attachments/assets/e806ee04-7268-4ee8-83a4-fc8bbc6f1400
+https://github.com/user-attachments/assets/8c6bdcf1-843e-475f-977f-1bd68979ce70
 
-80 seconds, no sound. It is the real dashboard, used with invented numbers. [Download it in full size](https://github.com/kdbn121/Mash-SMS-Gateway/raw/main/docs/media/film.mp4).
+Turn the sound on. 68 seconds. It is the real dashboard, used with invented numbers. [Download it in full size](https://github.com/kdbn121/Mash-SMS-Gateway/raw/main/docs/media/glass-film.mp4).
+
+<!-- film:end -->
 
 ## See each part
 
@@ -37,12 +22,12 @@ https://github.com/user-attachments/assets/e806ee04-7268-4ee8-83a4-fc8bbc6f1400
 | ![Typing a number, then the pairing code, then the phone goes live](docs/media/pair.webp) | ![Typing a text and watching it go from queued to delivered](docs/media/send.webp) |
 | The phone types the code, texts itself to prove the SIM is yours, and goes live. | Queued, sent, delivered, live on screen. Click a text to see every step. |
 | **Check a login code** | **Phones off? WhatsApp takes over** |
-| ![A login code is sent, arrives on a phone and is approved](docs/media/verify.webp) | ![Both SIMs go offline and the next text leaves on WhatsApp](docs/media/failover.webp) |
+| ![A login code is typed in and approved](docs/media/verify.webp) | ![Both SIMs go offline and the next text leaves on WhatsApp](docs/media/failover.webp) |
 | The code is random, stored only as a keyed hash, and works once. | No SIM online, so the same text leaves through the WhatsApp endpoint. |
 
 ## How a text finds its way
 
-![A text goes out on SIM 1. SIM 1 is switched off, so the next one uses SIM 2. SIM 2 is switched off too, so WhatsApp carries it](docs/media/route.webp)
+![Three glass signs on steel cables: SIM 1 goes first, SIM 2 steps in when it is off, WhatsApp carries the text when both are off](docs/media/route.webp)
 
 ## All of it on one screen
 
@@ -114,6 +99,6 @@ npm test
 
 ## How the film is made
 
-`demo/record.mjs` runs the real gateway, works it with a mouse and photographs every step. `demo/scenes.js` holds the drawn parts.
+`demo/record.mjs` runs the real gateway, works it with a mouse and photographs every step. The glass film around it is made with the skill [`mash-tube-glass-effect-promo`](https://github.com/kdbn121/mash-mighty/tree/main/skills/mash-tube-glass-effect-promo) from [`demo/film.json`](demo/film.json).
 
 Credit: MASHWOOD CREATIONS
