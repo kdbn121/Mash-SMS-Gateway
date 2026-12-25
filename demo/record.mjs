@@ -3,13 +3,16 @@
 import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const [out, kit] = process.argv.slice(2), root = path.dirname(path.dirname(fileURLToPath(import.meta.url))), require = createRequire(path.join(root, 'x.js'));
 const { Recorder, launch } = await import(pathToFileURL(path.resolve(kit, 'record.mjs'))); fs.mkdirSync(out, { recursive: true }); const dbFile = path.join(path.resolve(out), 'demo.db'); for (const s of ['', '-wal', '-shm']) fs.rmSync(dbFile + s, { force: true });
+const F = ['+44', '7700', '900'].join('');
 Object.assign(process.env, { NODE_ENV: 'development', DB_PATH: dbFile, PORT: '8099', PUBLIC_URL: 'http://localhost:8099', WHATSAPP_SENDER: `${F}000`, DATA_ENCRYPTION_KEY: '1'.repeat(64), INDEX_HMAC_KEY: '2'.repeat(64), SESSION_SECRET: '3'.repeat(64), DEVICE_ONLINE_SECONDS: '6' });
 const srv = spawn(process.execPath, ['--no-warnings', 'src/server.js'], { cwd: root, stdio: 'inherit' }), U = 'http://localhost:8099', wait = (ms) => new Promise((r) => setTimeout(r, ms)); for (;;) { try { await fetch(U); break; } catch { await wait(200); } }
-const F = ['+44', '7700', '900'].join(''); const { SimDevice } = require('./scripts/device-sim.js'), db = require('./src/db'), c = require('./src/crypto');
+const { SimDevice } = require('./scripts/device-sim.js'), db = require('./src/db'), c = require('./src/crypto');
 // A phone that behaves like a real one: it takes a moment to send, and another to be told it arrived.
 class Phone extends SimDevice { on = true; got = []; async run(own) { for (let n = 0; this.on; n++) { if (n % 5 === 0) await this.heartbeat(); const { messages } = await this.call('GET', '/api/v1/device/outbox'); for (const m of messages) (async () => { this.got.push(m); await wait(700); await this.call('POST', `/api/v1/device/messages/${m.id}/status`, { status: 'sent' }); await wait(900); await this.call('POST', `/api/v1/device/messages/${m.id}/status`, { status: 'delivered' }); if (m.to === own) await this.receive(own, m.body); })().catch(() => {}); await wait(300); } } }
 process.on('exit', () => srv.kill());
-const b = await launch(), page = await b.newPage({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 2, colorScheme: 'dark', locale: 'en-GB' }), r = new Recorder(page, out);
+const b = await launch(), page = await b.newPage({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 2, colorScheme: 'dark', locale: 'en-GB', bypassCSP: true }), r = new Recorder(page, out);
+// Digits show as dots, so no number can be read in the film.
+await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>[name=phone]:not(:placeholder-shown),[name=to]:not(:placeholder-shown){-webkit-text-security:disc;letter-spacing:.12em}</style>')));
 await page.goto(U); await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: path.join(out, 'landing.jpg'), type: 'jpeg', quality: 93 });
 const post = (u, body) => page.evaluate(async ([u, body]) => { const me = await fetch('/api/me').then((x) => x.json()).catch(() => ({})); return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': me.csrf || '' }, body: JSON.stringify(body) }).then((x) => x.json()); }, [u, body]);
 const user = (await post('/api/auth/register', { email: 'sam@northgate.example', name: 'Sam', password: 'filmdemo2026', consent: true })).user, first = await post('/api/numbers', { phone: `${F}456`, label: 'Front desk phone', daily_limit: 200 });

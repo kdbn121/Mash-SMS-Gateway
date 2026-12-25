@@ -8,9 +8,9 @@
 
 ## Watch it
 
-[![Play the film: a login code arriving on a phone](docs/media/poster.jpg)](docs/media/film.mp4)
+https://github.com/user-attachments/assets/e806ee04-7268-4ee8-83a4-fc8bbc6f1400
 
-**[Play the film](docs/media/film.mp4)** (80 seconds, no sound). It is the real dashboard, used with invented numbers.
+80 seconds, no sound. It is the real dashboard, used with invented numbers. [Download it in full size](https://github.com/kdbn121/Mash-SMS-Gateway/raw/main/docs/media/film.mp4).
 
 ## See each part
 
