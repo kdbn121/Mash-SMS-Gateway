@@ -55,6 +55,8 @@ async function until(fn, ms = 3000) {
   throw new Error('timed out');
 }
 
+// Test numbers: Ofcom drama range prefix (never a real line)
+const F = ['+44', '7700', '900'].join('');
 const ctx = {};
 
 test.before(async () => {
@@ -93,7 +95,7 @@ test('login, CSRF protection and lockout', async () => {
   assert.equal((await u.req('POST', '/api/auth/login', { email: 'owner@mash.test', password: 'wrongwrong1' })).status, 401);
   const ok = await u.req('POST', '/api/auth/login', { email: 'owner@mash.test', password: 'Sup3rSecretPass' });
   assert.equal(ok.status, 200);
-  const noCsrf = await fetch(base + '/api/numbers', { method: 'POST', headers: { Cookie: u.cookie, 'Content-Type': 'application/json' }, body: '{"phone":"+447xxxxxxxxx"}' });
+  const noCsrf = await fetch(base + '/api/numbers', { method: 'POST', headers: { Cookie: u.cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: `${F}001` }) });
   assert.equal(noCsrf.status, 403);
   assert.equal((await new Client().req('GET', '/api/me')).status, 401);
 
@@ -108,26 +110,26 @@ test('WhatsApp primary endpoint is attached to every account', async () => {
   const wa = r.body.data.find((n) => n.system);
   assert.ok(wa);
   assert.equal(wa.channel, 'whatsapp');
-  assert.equal(wa.phone.slice(-4), '7007');
+  assert.equal(wa.phone.slice(-4), 'xxxx');
 });
 
 test('number registration, encryption at rest and duplicate rejection', async () => {
   const u = ctx.owner;
   const bad = await u.req('POST', '/api/numbers', { phone: '12345' });
   assert.equal(bad.status, 400);
-  const r = await u.req('POST', '/api/numbers', { phone: '07xxx xxxxxx', label: 'Pixel UK' });
+  const r = await u.req('POST', '/api/numbers', { phone: `${F.replace('+44', '0')}123`, label: 'Pixel UK' });
   assert.equal(r.status, 201);
   assert.match(r.body.pairing_code, /^[A-Z2-9]{8}$/);
   assert.equal(r.body.number.status, 'pending');
   assert.equal(r.body.number.phone, '+44******0123');
-  ctx.numA = { id: r.body.number.id, code: r.body.pairing_code, phone: '+447xxxxxxxxx' };
-  assert.equal((await u.req('POST', '/api/numbers', { phone: '+447xxxxxxxxx' })).status, 409);
+  ctx.numA = { id: r.body.number.id, code: r.body.pairing_code, phone: `${F}123` };
+  assert.equal((await u.req('POST', '/api/numbers', { phone: `${F}123` })).status, 409);
 
   const raw = db.get().prepare('SELECT * FROM numbers WHERE id = ?').get(ctx.numA.id);
   assert.ok(!JSON.stringify(raw).includes('7700900123'), 'plaintext number must not be stored');
   assert.match(raw.phone_enc, /^v1:/);
   const rev = await u.req('POST', `/api/numbers/${ctx.numA.id}/reveal`);
-  assert.equal(rev.body.phone, '+447xxxxxxxxx');
+  assert.equal(rev.body.phone, `${F}123`);
 });
 
 test('device pairing and SIM ownership loopback activate the number', async () => {
@@ -152,7 +154,7 @@ test('API keys: creation, scopes and auth', async () => {
   ctx.api = api(k.body);
   const ro = await ctx.owner.req('POST', '/api/keys', { name: 'readonly', scopes: ['messages:read'] });
   ctx.roApi = api(ro.body);
-  assert.equal((await ctx.roApi('POST', '/api/v1/messages', { to: '+447xxxxxxxxx', body: 'x' })).status, 403);
+  assert.equal((await ctx.roApi('POST', '/api/v1/messages', { to: `${F}999`, body: 'x' })).status, 403);
   assert.equal((await api({ id: k.body.id, secret: 'nope' })('GET', '/api/v1/messages')).status, 401);
   const hashed = db.get().prepare('SELECT secret_hash FROM api_keys WHERE id = ?').get(k.body.id).secret_hash;
   assert.notEqual(hashed, k.body.secret);
@@ -160,7 +162,7 @@ test('API keys: creation, scopes and auth', async () => {
 
 test('SMS routing: queued to active SIM, dispatched, sent, delivered with event trail', async () => {
   await ctx.owner.req('PATCH', '/api/settings', { webhook_url: hookUrl });
-  const s = await ctx.api('POST', '/api/v1/messages', { to: '+447xxxxxxxxx', body: 'Hello from MASH', channel: 'sms' });
+  const s = await ctx.api('POST', '/api/v1/messages', { to: `${F}555`, body: 'Hello from MASH', channel: 'sms' });
   assert.equal(s.status, 201);
   assert.equal(s.body.status, 'queued');
   assert.equal(s.body.number_id, ctx.numA.id, 'routed to the only online SIM');
@@ -180,18 +182,18 @@ test('SMS routing: queued to active SIM, dispatched, sent, delivered with event 
 });
 
 test('2FA verification over SIM: send code, wrong code, correct code, reuse blocked', async () => {
-  const v = await ctx.api('POST', '/api/v1/verify', { to: '+447xxxxxxxxx', channel: 'sms', brand: 'Noyaxi' });
+  const v = await ctx.api('POST', '/api/v1/verify', { to: `${F}777`, channel: 'sms', brand: 'Noyaxi' });
   assert.equal(v.status, 201);
   assert.equal(v.body.status, 'pending');
   const code = v.body._test_code;
   await ctx.devA.tick();
   const sms = ctx.devA.sent.at(-1);
-  assert.equal(sms.to, '+447xxxxxxxxx');
+  assert.equal(sms.to, `${F}777`);
   assert.ok(sms.body.includes(code) && sms.body.startsWith('Noyaxi:'));
   const wrong = await ctx.api('POST', '/api/v1/verify/check', { id: v.body.id, code: '000000' === code ? '111111' : '000000' });
   assert.equal(wrong.body.valid, false);
   assert.equal(wrong.body.status, 'pending');
-  const ok = await ctx.api('POST', '/api/v1/verify/check', { to: '+447xxxxxxxxx', code });
+  const ok = await ctx.api('POST', '/api/v1/verify/check', { to: `${F}777`, code });
   assert.equal(ok.body.valid, true);
   assert.equal(ok.body.status, 'approved');
   const again = await ctx.api('POST', '/api/v1/verify/check', { id: v.body.id, code });
@@ -201,7 +203,7 @@ test('2FA verification over SIM: send code, wrong code, correct code, reuse bloc
 });
 
 test('2FA brute force protection: max attempts then locked', async () => {
-  const v = await ctx.api('POST', '/api/v1/verify', { to: '+447xxxxxxxxx', channel: 'sms' });
+  const v = await ctx.api('POST', '/api/v1/verify', { to: `${F}778`, channel: 'sms' });
   let last;
   for (let i = 0; i < 5; i++) last = await ctx.api('POST', '/api/v1/verify/check', { id: v.body.id, code: 'x' + i });
   assert.equal(last.body.status, 'max_attempts_reached');
@@ -211,7 +213,7 @@ test('2FA brute force protection: max attempts then locked', async () => {
 });
 
 test('2FA expiry', async () => {
-  const v = await ctx.api('POST', '/api/v1/verify', { to: '+447xxxxxxxxx', channel: 'sms' });
+  const v = await ctx.api('POST', '/api/v1/verify', { to: `${F}779`, channel: 'sms' });
   db.get().prepare('UPDATE verifications SET expires_at = ? WHERE id = ?').run(Date.now() - 1, v.body.id);
   const r = await ctx.api('POST', '/api/v1/verify/check', { id: v.body.id, code: v.body._test_code });
   assert.equal(r.body.status, 'expired');
@@ -220,15 +222,15 @@ test('2FA expiry', async () => {
 
 test('2FA per-number rate limit', async () => {
   let last;
-  for (let i = 0; i < 6; i++) last = await ctx.api('POST', '/api/v1/verify', { to: '+447xxxxxxxxx', channel: 'whatsapp' });
+  for (let i = 0; i < 6; i++) last = await ctx.api('POST', '/api/v1/verify', { to: `${F}800`, channel: 'whatsapp' });
   assert.equal(last.status, 429);
 });
 
 test('WhatsApp channel: verification delivered through +447xxxxxxxxx endpoint', async () => {
-  const v = await ctx.api('POST', '/api/v1/verify', { to: '+447xxxxxxxxx', channel: 'whatsapp' });
+  const v = await ctx.api('POST', '/api/v1/verify', { to: `${F}801`, channel: 'whatsapp' });
   await until(async () => (await ctx.api('GET', `/api/v1/messages/${v.body.message_id}`)).body.status === 'sent');
   const out = whatsapp.sandboxOutbox.at(-1);
-  assert.equal(out.to, '+447xxxxxxxxx');
+  assert.equal(out.to, `${F}801`);
   assert.ok(out.body.includes(v.body._test_code));
   const m = router.getMessage(v.body.message_id);
   // Delivery receipt from Meta webhook
@@ -245,14 +247,14 @@ test('WhatsApp channel: verification delivered through +447xxxxxxxxx endpoint', 
 });
 
 test('failover: SIM failure retries on second SIM; no SIM online falls back to WhatsApp', async () => {
-  const r = await ctx.owner.req('POST', '/api/numbers', { phone: '+447xxxxxxxxx', label: 'Backup SIM' });
+  const r = await ctx.owner.req('POST', '/api/numbers', { phone: `${F}124`, label: 'Backup SIM' });
   const devB = new SimDevice({ baseUrl: base });
   await devB.pair(r.body.pairing_code);
-  await devB.tick({ ownNumber: '+447xxxxxxxxx' });
+  await devB.tick({ ownNumber: `${F}124` });
   ctx.devB = devB;
 
   ctx.devA.failRate = 1; ctx.devB.failRate = 1;
-  const s = await ctx.api('POST', '/api/v1/messages', { to: '+447xxxxxxxxx', body: 'failover test', channel: 'auto' });
+  const s = await ctx.api('POST', '/api/v1/messages', { to: `${F}600`, body: 'failover test', channel: 'auto' });
   const first = s.body.number_id;
   const firstDev = first === ctx.numA.id ? ctx.devA : ctx.devB;
   const otherDev = firstDev === ctx.devA ? ctx.devB : ctx.devA;
@@ -267,7 +269,7 @@ test('failover: SIM failure retries on second SIM; no SIM online falls back to W
 
 test('sms-only message waits when no SIM online, then device picks it up', async () => {
   db.get().prepare("UPDATE numbers SET last_seen_at = 0 WHERE channel = 'sms'").run();
-  const s = await ctx.api('POST', '/api/v1/messages', { to: '+447xxxxxxxxx', body: 'held', channel: 'sms' });
+  const s = await ctx.api('POST', '/api/v1/messages', { to: `${F}601`, body: 'held', channel: 'sms' });
   assert.equal(s.body.number_id, null);
   await ctx.devB.tick();
   assert.equal(router.getMessage(s.body.id).status, 'delivered');
@@ -275,7 +277,7 @@ test('sms-only message waits when no SIM online, then device picks it up', async
 
 test('dispatch timeout triggers re-route via sweeper', async () => {
   await ctx.devA.heartbeat(); await ctx.devB.heartbeat();
-  const s = await ctx.api('POST', '/api/v1/messages', { to: '+447xxxxxxxxx', body: 'timeout', channel: 'sms' });
+  const s = await ctx.api('POST', '/api/v1/messages', { to: `${F}602`, body: 'timeout', channel: 'sms' });
   const dev = s.body.number_id === ctx.numA.id ? ctx.devA : ctx.devB;
   await dev.call('GET', '/api/v1/device/outbox'); // claim but never report
   db.get().prepare('UPDATE messages SET dispatched_at = 0 WHERE id = ?').run(s.body.id);
@@ -291,13 +293,13 @@ test('inbound SMS: OTP extracted, forwarded to webhook and to another registered
   const nums = (await ctx.owner.req('GET', '/api/numbers')).body.data;
   const b = nums.find((n) => n.label === 'Backup SIM');
   await ctx.owner.req('PATCH', `/api/numbers/${ctx.numA.id}`, { forward_to_number_id: b.id });
-  const r = await ctx.devA.receive('+447xxxxxxxxx', 'Your Google verification code is 482913');
+  const r = await ctx.devA.receive(`${F}555`, 'Your Google verification code is 482913');
   assert.equal(r.forwarded.length, 2);
   const h = await until(() => hooks.find((x) => x.body.event === 'sms.inbound'));
   assert.equal(h.body.data.otp, '482913');
-  assert.equal(h.body.data.from, '+447xxxxxxxxx');
+  assert.equal(h.body.data.from, `${F}555`);
   await ctx.devA.tick(); await ctx.devB.tick();
-  const fwd = [...ctx.devA.sent, ...ctx.devB.sent].find((x) => x.to === '+447xxxxxxxxx' && x.body.startsWith('Fwd'));
+  const fwd = [...ctx.devA.sent, ...ctx.devB.sent].find((x) => x.to === `${F}124` && x.body.startsWith('Fwd'));
   assert.ok(fwd, 'forwarded copy sent to the target number');
   assert.ok(fwd.body.includes('482913'));
 });
@@ -306,14 +308,14 @@ test('Twilio-compatible Messages and Verify endpoints', async () => {
   const basic = 'Basic ' + Buffer.from(`${ctx.key.id}:${ctx.key.secret}`).toString('base64');
   const res = await fetch(`${base}/2010-04-01/Accounts/${ctx.key.id}/Messages.json`, {
     method: 'POST', headers: { Authorization: basic, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: '+447xxxxxxxxx', From: 'MASH', Body: 'twilio compat' }).toString(),
+    body: new URLSearchParams({ To: `${F}700`, From: 'MASH', Body: 'twilio compat' }).toString(),
   });
   const j = await res.json();
   assert.equal(res.status, 201);
   assert.ok(j.sid.startsWith('msg_'));
-  const v = await ctx.api('POST', '/v2/Services/VA1/Verifications', { To: '+447xxxxxxxxx', Channel: 'sms' }, true);
+  const v = await ctx.api('POST', '/v2/Services/VA1/Verifications', { To: `${F}701`, Channel: 'sms' }, true);
   assert.equal(v.body.status, 'pending');
-  const chk = await ctx.api('POST', '/v2/Services/VA1/VerificationCheck', { To: '+447xxxxxxxxx', Code: v.body._test_code }, true);
+  const chk = await ctx.api('POST', '/v2/Services/VA1/VerificationCheck', { To: `${F}701`, Code: v.body._test_code }, true);
   assert.equal(chk.body.status, 'approved');
   await ctx.devA.tick(); await ctx.devB.tick();
 });
@@ -323,7 +325,7 @@ test('real-time SSE stream pushes delivery status', async () => {
   const res = await fetch(base + '/api/events', { headers: { Cookie: ctx.owner.cookie }, signal: ctrl.signal });
   const reader = res.body.getReader();
   let buf = '';
-  const s = await ctx.api('POST', '/api/v1/messages', { to: '+447xxxxxxxxx', body: 'live', channel: 'sms' });
+  const s = await ctx.api('POST', '/api/v1/messages', { to: `${F}900`, body: 'live', channel: 'sms' });
   await ctx.devA.tick(); await ctx.devB.tick();
   while (!buf.includes(`"id":"${s.body.id}"`) || !buf.includes('"status":"delivered"')) {
     const { value } = await reader.read();
@@ -356,7 +358,7 @@ test('analytics summarise delivery and verification', async () => {
 
 test('API reliability: 100 concurrent sends all accepted and delivered', async () => {
   const sends = await Promise.all(Array.from({ length: 100 }, (_, i) =>
-    ctx.api('POST', '/api/v1/messages', { to: `+4477009${String(10000 + i).slice(1)}`, body: `load ${i}`, channel: 'sms' })));
+    ctx.api('POST', '/api/v1/messages', { to: `${F}${String(i).padStart(3, '0')}`, body: `load ${i}`, channel: 'sms' })));
   assert.ok(sends.every((s) => s.status === 201), 'all accepted');
   for (let i = 0; i < 20; i++) { await ctx.devA.tick(); await ctx.devB.tick(); }
   const delivered = sends.filter((s) => router.getMessage(s.body.id).status === 'delivered').length;

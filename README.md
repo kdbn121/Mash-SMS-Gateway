@@ -88,7 +88,7 @@ npm test
 
 ## Going live checklist
 
-- **WhatsApp:** check the number. `+447xxxxxxxxx` has 9 digits after +44; UK mobiles have 10 (`+447xxxxxxxxx`). Register the correct number in Meta Business Manager, then set `WHATSAPP_SENDER`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, and create an approved AUTHENTICATION template for OTPs.
+- **WhatsApp:** set your own sender number in `.env` (format `+447xxxxxxxxx`, 10 digits after +44). Register it in Meta Business Manager, then set `WHATSAPP_SENDER`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, and create an approved AUTHENTICATION template for OTPs.
 - **Android app:** real SIM sending needs a phone-side client (SmsManager send and delivery intents, SMS receiver, foreground service polling the outbox). The protocol is fixed and documented; the Node simulator shows the exact calls.
 - **Operator terms:** many UK consumer SIM plans prohibit application-to-person or bulk SMS. Use business plans and stay within the daily limits.
 - **Scale:** rate limiting and SSE are in-process. For more than one instance, move rate limits to Redis and run the sweeper on a single node.
