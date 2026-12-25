@@ -6,6 +6,24 @@
 
 ![CI](https://github.com/kdbn121/Mash-SMS-Gateway/actions/workflows/ci.yml/badge.svg)
 
+<!-- space:start -->
+## Step inside
+
+https://github.com/user-attachments/assets/52968565-aa4d-47ca-ae8b-314ca82bd63b
+
+Turn the sound on. 24 seconds. [Download it in full size](https://github.com/kdbn121/Mash-SMS-Gateway/raw/main/docs/media/space.mp4).
+
+| | |
+|---|---|
+| ![A SIM card made of light turns in space](docs/media/space-1.webp) | ![Messages race in arcs around a globe](docs/media/space-2.webp) |
+| **1. Your own SIM card**<br>Put the app on a phone you own. There is no gateway fee per message. | **2. Texts fly from your phone**<br>If one SIM is offline, the next one takes over. |
+| ![The real message screen floats in space](docs/media/space-3.webp) | ![A six digit login code locks into place](docs/media/space-4.webp) |
+| **3. Watch each one arrive**<br>Queued, sent, delivered: every step is on the dashboard. | **4. Login codes, sent by you**<br>Send a code and check it with two calls. |
+
+The light shapes are drawn. The floating screen is the real one, with real clicks.
+
+<!-- space:end -->
+
 ## Watch it
 
 https://github.com/user-attachments/assets/e806ee04-7268-4ee8-83a4-fc8bbc6f1400
