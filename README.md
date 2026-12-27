@@ -9,7 +9,7 @@
 <!-- film:start -->
 ## Watch it
 
-https://github.com/user-attachments/assets/8c6bdcf1-843e-475f-977f-1bd68979ce70
+https://github.com/user-attachments/assets/6868bded-e5a9-46b6-b44e-f46ab89a2d4d
 
 Turn the sound on. 68 seconds. It is the real dashboard, used with invented numbers. [Download it in full size](https://github.com/kdbn121/Mash-SMS-Gateway/raw/main/docs/media/glass-film.mp4).
 
