@@ -56,7 +56,7 @@ The WhatsApp number **+447xxxxxxxxx** is the primary operational endpoint for 2-
 
 ## Run
 
-Requires Node.js 22.5+ (uses the built-in `node:sqlite`, so no native builds). Only dependency: Express.
+**Download first:** [Node.js 22.5 or newer](https://nodejs.org). `npm install` gets the rest. For the Docker way: [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
 npm install
