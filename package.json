@@ -11,7 +11,7 @@
     "gen-keys": "node -e \"const c=require('crypto');for(const k of ['DATA_ENCRYPTION_KEY','INDEX_HMAC_KEY','SESSION_SECRET'])console.log(k+'='+c.randomBytes(32).toString('hex'))\""
   },
   "author": "MASHWOOD CREATIONS",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "dependencies": {
     "express": "^4.22.3"
   },

@@ -107,6 +107,10 @@ npm test
 
 `demo/record.mjs` runs the real gateway, works it with a mouse and photographs every step. The glass film around it is made with the skill [`mash-tube-glass-effect-promo`](https://github.com/kdbn121/mash-mighty/tree/main/skills/mash-tube-glass-effect-promo) from [`demo/film.json`](demo/film.json).
 
+## Licence
+
+[MIT](LICENSE), copyright 2026 MASH (kdbn121). Free to use, change and share. Keep the copyright notice.
+
 Credit: MASHWOOD CREATIONS
 
 <!-- sign:start -->
